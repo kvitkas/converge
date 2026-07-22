@@ -1,0 +1,44 @@
+{
+  "branch": "agent/tax-refactor",
+  "taskTitle": "Move tax calculation behind a pricing context",
+  "goal": "Centralize tax inputs while preserving observable checkout totals.",
+  "behavioralPromises": [
+    {
+      "id": "promise-preserve-checkout-totals",
+      "text": "Refactoring tax calculation must not change observable checkout totals.",
+      "priority": "required",
+      "evidence": [{ "ref": "agent/tax-refactor", "file": "fixtures/checkout-conflict/intents/agent-tax-refactor.md", "startLine": 6, "endLine": 7 }]
+    },
+    {
+      "id": "promise-centralize-rounding",
+      "text": "Tax rounding remains centralized and independently testable.",
+      "priority": "important",
+      "evidence": [{ "ref": "agent/tax-refactor", "file": "fixtures/checkout-conflict/intents/agent-tax-refactor.md", "startLine": 5, "endLine": 8 }]
+    }
+  ],
+  "assumptions": [
+    {
+      "id": "assumption-subtotals-interchangeable",
+      "text": "subtotalCents and taxableSubtotalCents are interchangeable in the covered cases.",
+      "evidence": [{ "ref": "agent/tax-refactor", "file": "test/tax.test.js", "symbol": "calculateTax" }],
+      "confidence": 0.98
+    }
+  ],
+  "changedContracts": [
+    {
+      "symbol": "calculateTax",
+      "file": "src/tax.js",
+      "change": "Accepts a pricing context instead of scalar arguments.",
+      "evidence": [{ "ref": "agent/tax-refactor", "file": "src/tax.js", "symbol": "calculateTax" }]
+    },
+    {
+      "symbol": "calculateCheckout",
+      "file": "src/checkout.js",
+      "change": "Passes gross and taxable subtotals to calculateTax.",
+      "evidence": [{ "ref": "agent/tax-refactor", "file": "src/checkout.js", "symbol": "calculateCheckout" }]
+    }
+  ],
+  "importantSymbols": ["calculateTax", "calculateCheckout", "taxableSubtotalCents"],
+  "nonGoals": ["Add coupon behavior", "Change public checkout output"],
+  "uncertainties": ["Tests cover pricing contexts only when gross and taxable subtotals are equal."]
+}

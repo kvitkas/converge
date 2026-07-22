@@ -1,0 +1,11 @@
+{
+  "id": "test-coupon-before-tax",
+  "title": "applies SAVE20 before tax after the branches are combined",
+  "originatingBranch": "branch-a",
+  "promiseIds": ["promise-coupon-save20", "promise-discount-before-tax"],
+  "framework": "node-test",
+  "relativePath": "test/converge-coupon-before-tax.test.js",
+  "content": "import test from \"node:test\";\nimport assert from \"node:assert/strict\";\nimport { calculateCheckout } from \"../src/checkout.js\";\n\ntest(\"applies SAVE20 before tax after the branches are combined\", () => {\n  const result = calculateCheckout({\n    subtotalCents: 10_000,\n    couponCode: \"SAVE20\",\n    taxRateBps: 500,\n  });\n\n  assert.equal(result.totalCents, 8_400);\n  assert.equal(result.discountCents, 2_000);\n  assert.equal(result.taxableSubtotalCents, 8_000);\n  assert.equal(result.taxCents, 400);\n});\n",
+  "rationale": "Exercises the coupon branch's explicit discount-before-tax promise through the public checkout API after the tax-context refactor.",
+  "expectedBehavior": "A $100.00 subtotal with SAVE20 and 5% tax totals $84.00."
+}

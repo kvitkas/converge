@@ -1,0 +1,15 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": "dist",
+    "declaration": true,
+    "sourceMap": true,
+    "baseUrl": "../..",
+    "paths": {
+      "@converge/core": ["packages/core/dist/index.d.ts"]
+    },
+    "noEmit": false
+  },
+  "include": ["src/**/*.ts"]
+}

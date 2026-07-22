@@ -1,0 +1,43 @@
+{
+  "name": "converge",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Intent-aware merge verification for parallel coding agents",
+  "license": "MIT",
+  "type": "module",
+  "packageManager": "pnpm@10.10.0",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @converge/core build && pnpm --filter @converge/web dev",
+    "build": "pnpm --filter @converge/core build && pnpm --filter @converge/cli build && pnpm --filter @converge/web build",
+    "lint": "eslint . --max-warnings=0",
+    "typecheck": "tsc --noEmit && pnpm --filter @converge/web typecheck",
+    "test": "vitest run --exclude '**/*.integration.test.ts'",
+    "test:integration": "vitest run packages/core/src/analysis.integration.test.ts",
+    "test:e2e": "playwright test",
+    "verify": "pnpm lint && pnpm typecheck && pnpm test && pnpm test:integration && pnpm build && pnpm test:e2e",
+    "converge": "pnpm --filter @converge/core build && tsx packages/cli/src/index.ts",
+    "demo:setup": "tsx scripts/demo-setup.ts",
+    "demo:verify": "tsx scripts/demo-verify.ts",
+    "demo:analyze:fixture": "pnpm --filter @converge/core build && tsx scripts/demo-analyze.ts fixture",
+    "demo:analyze:codex": "pnpm --filter @converge/core build && tsx scripts/demo-analyze.ts codex",
+    "demo:repair:fixture": "pnpm --filter @converge/core build && tsx scripts/demo-repair.ts fixture",
+    "demo:repair:codex": "pnpm --filter @converge/core build && tsx scripts/demo-repair.ts codex",
+    "demo:record": "tsx scripts/demo-record.ts",
+    "demo:reset": "tsx scripts/demo-reset.ts"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.32.0",
+    "@playwright/test": "^1.54.2",
+    "@types/node": "^24.1.0",
+    "eslint": "^9.32.0",
+    "eslint-config-next": "^15.4.5",
+    "globals": "^16.3.0",
+    "tsx": "^4.20.4",
+    "typescript": "^5.9.2",
+    "typescript-eslint": "^8.38.0",
+    "vitest": "^3.2.4"
+  }
+}

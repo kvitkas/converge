@@ -1,0 +1,37 @@
+{
+  "branch": "agent/coupons",
+  "taskTitle": "Add percentage coupon codes",
+  "goal": "Support deterministic percentage coupons without changing totals for invalid coupons.",
+  "behavioralPromises": [
+    {
+      "id": "promise-coupon-save20",
+      "text": "SAVE20 reduces the subtotal by 20%.",
+      "priority": "required",
+      "evidence": [{ "ref": "agent/coupons", "file": "fixtures/checkout-conflict/intents/agent-coupons.md", "startLine": 5, "endLine": 5 }]
+    },
+    {
+      "id": "promise-discount-before-tax",
+      "text": "Percentage discounts are applied before tax.",
+      "priority": "required",
+      "evidence": [{ "ref": "agent/coupons", "file": "fixtures/checkout-conflict/intents/agent-coupons.md", "startLine": 6, "endLine": 6 }]
+    },
+    {
+      "id": "promise-invalid-coupon",
+      "text": "Invalid coupon codes do not change the total.",
+      "priority": "required",
+      "evidence": [{ "ref": "agent/coupons", "file": "fixtures/checkout-conflict/intents/agent-coupons.md", "startLine": 7, "endLine": 7 }]
+    }
+  ],
+  "assumptions": [],
+  "changedContracts": [
+    {
+      "symbol": "calculateDiscount",
+      "file": "src/discount.js",
+      "change": "Recognizes SAVE20 and returns a bounded percentage discount in cents.",
+      "evidence": [{ "ref": "agent/coupons", "file": "src/discount.js", "symbol": "calculateDiscount" }]
+    }
+  ],
+  "importantSymbols": ["calculateDiscount", "calculateCheckout"],
+  "nonGoals": ["Refactor checkout orchestration", "Change tax calculation"],
+  "uncertainties": ["Coupon behavior is not covered by an existing checkout-level integration test."]
+}

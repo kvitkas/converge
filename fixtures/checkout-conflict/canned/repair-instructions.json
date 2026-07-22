@@ -1,0 +1,12 @@
+{
+  "summary": "Calculate tax from the discounted taxable subtotal exposed by the pricing context.",
+  "targetFile": "src/tax.js",
+  "targetSymbol": "calculateTax",
+  "find": "context.subtotalCents",
+  "replace": "context.taxableSubtotalCents",
+  "constraints": [
+    "Do not change or weaken the generated regression test.",
+    "Do not modify the public checkout result shape.",
+    "Do not change unrelated files."
+  ]
+}

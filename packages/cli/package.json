@@ -1,0 +1,20 @@
+{
+  "name": "@converge/cli",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "converge": "./dist/index.js"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "pnpm --filter @converge/core build && tsc -p tsconfig.build.json --noEmit"
+  },
+  "dependencies": {
+    "@converge/core": "workspace:*",
+    "commander": "^14.0.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.2"
+  }
+}

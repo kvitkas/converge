@@ -1,0 +1,160 @@
+{
+  "schemaVersion": 1,
+  "id": "sample-checkout-conflict",
+  "createdAt": "2026-07-20T14:30:00.000Z",
+  "repositoryPath": "/demo/checkout-conflict",
+  "repositoryName": "checkout-conflict",
+  "baseRef": "main",
+  "branchARef": "agent/coupons",
+  "branchBRef": "agent/tax-refactor",
+  "mergeBase": "3fb1d2a",
+  "resolvedCommits": {
+    "base": "3fb1d2a000000000000000000000000000000000",
+    "branchA": "a7c0a0a000000000000000000000000000000000",
+    "branchB": "b7a0b0b000000000000000000000000000000000",
+    "merged": "c0ffee0000000000000000000000000000000000",
+    "repaired": "decaf00000000000000000000000000000000000"
+  },
+  "mergeWasTextuallyClean": true,
+  "aiProvider": "fixture",
+  "model": "deterministic-fixture-v1",
+  "intentManifests": {
+    "branchA": {
+      "branch": "agent/coupons",
+      "taskTitle": "Add percentage coupon codes",
+      "goal": "Add SAVE20 while preserving correct checkout ordering.",
+      "behavioralPromises": [
+        {
+          "id": "promise-discount-before-tax",
+          "text": "Percentage discounts are applied before tax.",
+          "priority": "required",
+          "evidence": [{ "ref": "agent/coupons", "file": "intents/coupons.md", "startLine": 4, "endLine": 4, "excerpt": "Discounts are applied before tax." }]
+        },
+        {
+          "id": "promise-save20",
+          "text": "SAVE20 reduces the subtotal by 20%.",
+          "priority": "required",
+          "evidence": [{ "ref": "agent/coupons", "file": "intents/coupons.md", "startLine": 3, "endLine": 3 }]
+        }
+      ],
+      "assumptions": [],
+      "changedContracts": [
+        {
+          "symbol": "calculateDiscount",
+          "file": "src/discount.js",
+          "change": "Recognizes SAVE20 and returns a 20% discount in cents.",
+          "evidence": [{ "ref": "agent/coupons", "file": "src/discount.js", "startLine": 1, "endLine": 9, "symbol": "calculateDiscount", "excerpt": "if (input.couponCode === 'SAVE20') return Math.round(input.subtotalCents * 0.2);" }]
+        }
+      ],
+      "importantSymbols": ["calculateDiscount", "calculateCheckout"],
+      "nonGoals": ["Changing tax calculation"],
+      "uncertainties": ["No checkout-level coupon and tax test existed on this branch."]
+    },
+    "branchB": {
+      "branch": "agent/tax-refactor",
+      "taskTitle": "Move tax calculation behind a pricing context",
+      "goal": "Centralize tax inputs without changing observable totals.",
+      "behavioralPromises": [
+        {
+          "id": "promise-preserve-totals",
+          "text": "Refactoring tax calculation must not change observable checkout totals.",
+          "priority": "required",
+          "evidence": [{ "ref": "agent/tax-refactor", "file": "intents/tax-refactor.md", "startLine": 3, "endLine": 5, "excerpt": "Preserve all observable checkout totals." }]
+        }
+      ],
+      "assumptions": [
+        {
+          "id": "assumption-subtotals-equivalent",
+          "text": "subtotalCents and taxableSubtotalCents are interchangeable in tested cases.",
+          "confidence": 0.96,
+          "evidence": [{ "ref": "agent/tax-refactor", "file": "test/tax.test.js", "startLine": 7, "endLine": 10, "excerpt": "subtotalCents: 10000, taxableSubtotalCents: 10000" }]
+        }
+      ],
+      "changedContracts": [
+        {
+          "symbol": "calculateTax",
+          "file": "src/tax.js",
+          "change": "Accepts a pricing context object rather than scalar arguments.",
+          "evidence": [{ "ref": "agent/tax-refactor", "file": "src/tax.js", "startLine": 1, "endLine": 5, "symbol": "calculateTax", "excerpt": "return Math.round((context.subtotalCents * context.taxRateBps) / 10_000);" }]
+        }
+      ],
+      "importantSymbols": ["calculateTax", "calculateCheckout", "taxableSubtotalCents"],
+      "nonGoals": ["Changing checkout totals"],
+      "uncertainties": ["Tax tests only cover contexts where gross and taxable subtotals match."]
+    }
+  },
+  "changedFiles": {
+    "branchA": ["src/discount.js", "test/discount.test.js"],
+    "branchB": ["src/tax.js", "src/checkout.js", "test/tax.test.js"]
+  },
+  "intersections": [
+    {
+      "id": "intersection-checkout-taxable-subtotal",
+      "title": "Coupon ordering crosses the tax context boundary",
+      "branchASymbols": ["calculateDiscount"],
+      "branchBSymbols": ["calculateTax", "calculateCheckout"],
+      "commonCallers": ["calculateCheckout"],
+      "promiseIds": ["promise-discount-before-tax", "promise-preserve-totals"],
+      "assumptionIds": ["assumption-subtotals-equivalent"],
+      "explanation": "The coupon branch changes the taxable subtotal while the tax refactor reads the original subtotal from its new context.",
+      "evidence": [
+        { "ref": "merged", "file": "src/checkout.js", "startLine": 7, "endLine": 17, "symbol": "calculateCheckout", "excerpt": "const taxableSubtotalCents = input.subtotalCents - discountCents;\nconst taxCents = calculateTax({ subtotalCents: input.subtotalCents, taxableSubtotalCents, taxRateBps: input.taxRateBps });" }
+      ]
+    }
+  ],
+  "candidateTests": [
+    {
+      "id": "test-coupon-before-tax",
+      "title": "applies SAVE20 before tax after the branches are combined",
+      "originatingBranch": "branch-a",
+      "promiseIds": ["promise-discount-before-tax", "promise-save20"],
+      "framework": "node-test",
+      "relativePath": "test/converge-coupon-before-tax.test.js",
+      "content": "import test from \"node:test\";\nimport assert from \"node:assert/strict\";\nimport { calculateCheckout } from \"../src/checkout.js\";\n\ntest(\"applies SAVE20 before tax after the branches are combined\", () => {\n  const result = calculateCheckout({\n    subtotalCents: 10_000,\n    couponCode: \"SAVE20\",\n    taxRateBps: 500\n  });\n\n  assert.equal(result.totalCents, 8_400);\n  assert.equal(result.discountCents, 2_000);\n  assert.equal(result.taxableSubtotalCents, 8_000);\n  assert.equal(result.taxCents, 400);\n});",
+      "rationale": "Exercises the public checkout behavior at the exact boundary shared by both intents.",
+      "expectedBehavior": "A 20% discount on $100 is taxed at 5% after discount, producing an $84 total."
+    }
+  ],
+  "existingTestExecutions": [
+    { "refKind": "base", "status": "passed", "exitCode": 0, "durationMs": 81, "stdout": "4 tests passed", "stderr": "" },
+    { "refKind": "branch-a", "status": "passed", "exitCode": 0, "durationMs": 89, "stdout": "7 tests passed", "stderr": "" },
+    { "refKind": "branch-b", "status": "passed", "exitCode": 0, "durationMs": 87, "stdout": "6 tests passed", "stderr": "" },
+    { "refKind": "merged", "status": "passed", "exitCode": 0, "durationMs": 93, "stdout": "9 tests passed", "stderr": "" }
+  ],
+  "generatedTestExecutions": {
+    "test-coupon-before-tax": [
+      { "refKind": "base", "status": "failed_assertion", "exitCode": 1, "durationMs": 55, "stdout": "", "stderr": "Expected 2000, received 0", "assertionExpected": "2000", "assertionActual": "0" },
+      { "refKind": "branch-a", "status": "passed", "exitCode": 0, "durationMs": 52, "stdout": "1 test passed", "stderr": "" },
+      { "refKind": "branch-b", "status": "failed_assertion", "exitCode": 1, "durationMs": 57, "stdout": "", "stderr": "Expected 2000, received 0", "assertionExpected": "2000", "assertionActual": "0" },
+      { "refKind": "merged", "status": "failed_assertion", "exitCode": 1, "durationMs": 59, "stdout": "", "stderr": "Expected 8400, received 8500", "assertionExpected": "8400", "assertionActual": "8500" },
+      { "refKind": "repaired", "status": "passed", "exitCode": 0, "durationMs": 53, "stdout": "1 test passed", "stderr": "" }
+    ]
+  },
+  "conflicts": [
+    {
+      "id": "conflict-coupon-tax-order",
+      "status": "verified_semantic_conflict",
+      "title": "Tax is calculated from the gross subtotal after a coupon",
+      "summary": "The coupon promise passes on its originating branch but fails by assertion after the clean merge.",
+      "originatingBranch": "branch-a",
+      "promiseIds": ["promise-discount-before-tax"],
+      "assumptionIds": ["assumption-subtotals-equivalent"],
+      "candidateTestId": "test-coupon-before-tax",
+      "minimalInput": { "subtotalCents": 10000, "couponCode": "SAVE20", "taxRateBps": 500 },
+      "expected": 8400,
+      "actual": 8500,
+      "evidence": [{ "ref": "merged", "file": "src/tax.js", "startLine": 1, "endLine": 5, "symbol": "calculateTax", "excerpt": "context.subtotalCents * context.taxRateBps" }]
+    }
+  ],
+  "repair": {
+    "status": "verified",
+    "summary": "Tax now uses the discounted taxable subtotal from the pricing context.",
+    "patch": "diff --git a/src/tax.js b/src/tax.js\nindex d8f4e2a..a4c1b9d 100644\n--- a/src/tax.js\n+++ b/src/tax.js\n@@ -1,5 +1,5 @@\n export function calculateTax(context) {\n   return Math.round(\n-    (context.subtotalCents * context.taxRateBps) / 10_000\n+    (context.taxableSubtotalCents * context.taxRateBps) / 10_000\n   );\n }",
+    "changedFiles": ["src/tax.js"],
+    "existingTests": { "refKind": "repaired", "status": "passed", "exitCode": 0, "durationMs": 91, "stdout": "9 tests passed", "stderr": "" },
+    "regressionTest": { "refKind": "repaired", "status": "passed", "exitCode": 0, "durationMs": 53, "stdout": "1 test passed", "stderr": "" }
+  },
+  "codexSessions": [],
+  "timing": { "total": 1462, "git": 331, "tests": 792, "analysis": 339 },
+  "warnings": ["Generated-test execution is defense in depth, not a perfect sandbox."]
+}

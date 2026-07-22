@@ -1,0 +1,15 @@
+{
+  "id": "intersection-discount-tax-basis",
+  "title": "Discount ordering intersects the tax basis refactor",
+  "branchASymbols": ["calculateDiscount"],
+  "branchBSymbols": ["calculateTax", "calculateCheckout"],
+  "commonCallers": ["calculateCheckout"],
+  "promiseIds": ["promise-discount-before-tax", "promise-preserve-checkout-totals"],
+  "assumptionIds": ["assumption-subtotals-interchangeable"],
+  "explanation": "calculateCheckout combines the coupon discount with the refactored tax context. The coupon promise requires tax to use taxableSubtotalCents, while the refactor calculates tax from subtotalCents.",
+  "evidence": [
+    { "ref": "agent/coupons", "file": "src/discount.js", "symbol": "calculateDiscount" },
+    { "ref": "agent/tax-refactor", "file": "src/tax.js", "symbol": "calculateTax" },
+    { "ref": "agent/tax-refactor", "file": "src/checkout.js", "symbol": "calculateCheckout" }
+  ]
+}
